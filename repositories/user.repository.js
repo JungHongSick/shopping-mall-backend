@@ -6,7 +6,7 @@ async function userInsert(USER){
     let connection;
     try{
         const sql = await fs.readFile(
-        path.join(__dirname,'..','sql','user-insert.sql',),
+        path.join(__dirname,'..','sql','user-insert.sql'),
         'utf8'
         )
 
@@ -34,4 +34,30 @@ async function userInsert(USER){
     }
 }
 
-module.exports = { userInsert };
+async function loginUser(user_id){
+    let connection;
+    try{
+        const sql = await fs.readFile(
+        path.join(__dirname, '..', 'sql', 'user-login.sql'),
+        'utf8'
+    );
+        connection = await getConnection();
+
+        const result = await connection.execute(
+            sql.trim().replace(/;\s*$/, ''),
+            {user_id: user_id},
+        )
+        return result.rows;
+
+    }catch(error){
+        console.log('오류 발생:', error);
+        throw error;
+    }finally{
+        if(connection){
+            await connection.close();
+            console.log('DB 연결 종료');
+        }
+    }
+}
+
+module.exports = { userInsert, loginUser };

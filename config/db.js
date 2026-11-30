@@ -5,7 +5,7 @@ oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
 async function getConnection() {
     let connection;
 
-    try {
+    try {   
         connection = await oracledb.getConnection({
             user: process.env.DB_USER,
             password: process.env.DB_PASSWORD,
