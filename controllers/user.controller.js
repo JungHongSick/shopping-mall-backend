@@ -1,6 +1,40 @@
 const bcrypt = require('bcrypt');
 const { userInsert, loginUser } = require('../repositories/user.repository');
 
+function regenerateSession(req){
+    return new Promise((resolve, reject) => {
+        
+        req.session.regenerate((error) => {
+            if(error){
+                return reject(error);
+            }
+            resolve();
+        });
+    }); 
+}
+
+function saveSession(req){
+    return new Promise((resolve, reject) => {
+        req.session.save((error) => {
+            if(error){
+                return reject(error);
+            }
+            resolve();
+        });
+    });
+}
+
+function destroySession(req){
+    return new Promise((resolve, reject) => {
+        req.session.destroy((error) => {
+            if(error){
+                return reject(error);
+            }
+            resolve();
+        });
+    });
+}
+
 async function registerUser(req, res){
     try{
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -124,29 +158,79 @@ async function userLogin(req, res){
             })
         }
         
+        await regenerateSession(req);
+
+        req.session.user = {
+            user_number: users[0].USER_NUMBER,
+            user_id: users[0].USER_ID,
+            user_name: users[0].USER_NAME
+        };
+
+        try{
+            await saveSession(req);
+
+        }catch(error){
+            try{
+                await destroySession(req);
+
+            }catch(cleanupError){
+                console.error(
+                "세션 정리 오류:",
+                    cleanupError.message
+                );
+            }
+
+            res.clearCookie('shop.sid', {
+                path: '/',
+                httpOnly: true,
+                secure: false,
+                sameSite: 'lax'
+            });
+
+            throw error;
+        }
+
         return res.status(200).json({
             message: "로그인에 성공했습니다.",
-            user : {
-                user_number: users[0].USER_NUMBER,
-                user_id: users[0].USER_ID,
-                user_name: users[0].USER_NAME
-            }
-        })
-        
+            user: req.session.user
+        });
 
     }catch(error){
         console.error("로그인 오류:", error.code || error.name);
 
-        if(error.code === 'ORA-00001'){
-            return res.status(409).json({
-                message: '이미 존재하는 회원입니다.'
-            })
-        }
-        
         return res.status(500).json({
             message: "로그인에 실패했습니다."
         })
     }
 }
 
-module.exports = { userLogin, registerUser };
+    function getMe(req, res){
+        return res.status(200).json({
+            message: "로그인 사용자 조회 성공", 
+            user: req.session.user
+        });
+    }
+
+async function userLogout(req, res){
+        try{
+            await destroySession(req);
+
+            res.clearCookie('shop.sid', {
+                path: '/',
+                httpOnly: true,
+                secure: false,
+                sameSite: 'lax'
+            })
+
+            return res.status(200).json({
+                message: "로그아웃 성공"
+            });
+        }catch(error){
+            console.log("로그아웃 오류", error.code || error.name);
+
+            return res.status(500).json({
+                message: "로그아웃에 실패했습니다."
+            });
+        }
+    }
+module.exports = { userLogin, registerUser, getMe, userLogout };

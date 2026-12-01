@@ -3,10 +3,28 @@ const express = require('express')
 const app = express();
 const productRouter = require('./routes/product.routes');
 const userRouter = require('./routes/user.routes');
+const session = require('express-session');
 
 app.use(express.json())
+if (!process.env.SESSION_SECRET) {
+    throw new Error("SESSION_SECRET 환경변수가 없습니다.");
+}
+
+app.use(session({
+    name: 'shop.sid',
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: false,
+        sameSite: 'lax',
+        maxAge: 1000 * 60 * 30
+    }
+}));
 app.use('/products', productRouter);
 app.use('/users', userRouter);
+
 
 console.log('Express 로딩 성공');
 console.log('OracleDB 로딩 성공');
