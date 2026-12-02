@@ -1,0 +1,5 @@
+UPDATE CART_ITEMS 
+SET CART_ITEM_STOCK =  CART_ITEM_STOCK + :cart_item_stock 
+WHERE USER_NUMBER = :user_number
+AND PRODUCT_NUMBER = :product_number
+

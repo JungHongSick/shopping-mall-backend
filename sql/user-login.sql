@@ -6,3 +6,5 @@ SELECT
 FROM USERS
 WHERE USER_ID = :user_id
 
+
+

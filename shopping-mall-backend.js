@@ -3,6 +3,7 @@ const express = require('express')
 const app = express();
 const productRouter = require('./routes/product.routes');
 const userRouter = require('./routes/user.routes');
+const cartRouter = require('./routes/cart.routes');
 const session = require('express-session');
 
 app.use(express.json())
@@ -24,6 +25,7 @@ app.use(session({
 }));
 app.use('/products', productRouter);
 app.use('/users', userRouter);
+app.use('/cart', cartRouter);
 
 
 console.log('Express 로딩 성공');

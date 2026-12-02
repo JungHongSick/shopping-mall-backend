@@ -1,0 +1,1 @@
+INSERT INTO CART_ITEMS (USER_NUMBER, PRODUCT_NUMBER, CART_ITEM_STOCK) VALUES(:user_number, :product_number, :cart_item_stock);
