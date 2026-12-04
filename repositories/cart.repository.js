@@ -137,4 +137,29 @@ async function addCartItem(cart){
         }
     }
 
-module.exports = { addCartItem };
+async function getCartItems(user_number){
+    let connection;
+    try{
+        const sql = await fs.readFile(
+            path.join(__dirname, '..', 'sql', 'cart-list-select.sql'),
+            'utf8'
+        )
+        connection = await getConnection();
+
+        const result = await connection.execute(
+            sql.trim().replace(/;\s*$/, ''),
+            {user_number: user_number}
+        )
+        return result.rows
+
+    }catch(error){
+        console.log('오류 발생:', error);
+        throw error;
+    }finally{
+        if(connection){
+            await connection.close();
+            console.log('DB 연결 종료');
+        }
+    }
+}
+module.exports = { addCartItem, getCartItems };

@@ -1,4 +1,4 @@
-const { addCartItem } = require('../repositories/cart.repository');
+const { addCartItem, getCartItems } = require('../repositories/cart.repository');
 
 async function cartAdd(req, res){
     try{
@@ -79,4 +79,39 @@ async function cartAdd(req, res){
     }
 }
 
-module.exports = { cartAdd };
+async function cartList(req, res){
+    try{
+    const user_number = req.session?.user?.user_number;
+
+    if(!Number.isSafeInteger(user_number)||
+        user_number < 1 
+    ){
+        return res.status(401).json({
+            message: '잘못된 회원 정보입니다.'
+        })
+    }
+
+    const result = await getCartItems(user_number);
+
+    let total_price = 0;
+
+    for(let i = 0; i < result.length; i++){
+        total_price += result[i].SUBTOTAL;
+    }
+    
+    return res.status(200).json({
+        message: '장바구니 조회 성공',
+        items: result,
+        total_price: total_price
+    })
+    
+    }catch(error){
+        console.log('오류 발생:', error);
+        
+        return res.status(500).json({
+            message: '장바구니 조회에 실패했습니다.'
+        })
+    }
+}
+
+module.exports = { cartAdd, cartList };
