@@ -4,7 +4,8 @@ const cartController = require('../controllers/cart.controller');
 const { requireAuth } = require('../middlewares/auth.middleware');
 
 
-router.post('/', cartController.cartAdd);
+router.post('/', requireAuth, cartController.cartAdd);
 router.get('/', requireAuth, cartController.cartList);
+router.put('/:id', requireAuth, cartController.cartUpdate);
 
 module.exports = router;

@@ -162,4 +162,104 @@ async function getCartItems(user_number){
         }
     }
 }
-module.exports = { addCartItem, getCartItems };
+
+async function updateCartItem(user_number, cart_item_number, cart_item_stock){
+    let connection;
+    try{
+        const detailSql = await fs.readFile(
+            path.join(__dirname, '..', 'sql', 'cart-item-detail-select.sql'),
+            'utf8'
+        );
+        const productSql = await fs.readFile(
+            path.join(__dirname, '..', 'sql', 'cart-product-select.sql'),
+            'utf8'
+        );
+        const updateSql = await fs.readFile(
+            path.join(__dirname, '..', 'sql', 'cart-item-stock-update.sql'),
+            'utf8'
+        );                
+        
+        connection = await getConnection();
+
+        const cartResult = await connection.execute(
+            detailSql.trim().replace(/;\s*$/, ''),
+            {
+                user_number: user_number,
+                cart_item_number: cart_item_number
+            },
+            {autoCommit: false}
+        );
+
+        if(cartResult.rows.length === 0){
+            const error = new Error('존재하지 않는 장바구니 항목입니다.');
+            error.code = 'CART_ITEM_NOT_FOUND';
+            throw error;
+        }
+
+        const product_number = cartResult.rows[0].PRODUCT_NUMBER;
+
+        const productResult = await connection.execute(
+            productSql.trim().replace(/;\s*$/, ''),
+            {
+                product_number: product_number
+            },
+            {autoCommit: false}
+        );
+
+        if(productResult.rows.length === 0){
+            const error = new Error('존재하지 않는 상품 입니다.');
+            error.code = 'PRODUCT_NOT_FOUND';
+            throw error;
+        }
+
+        const productStock = productResult.rows[0].PRODUCT_STOCK;
+
+        if(cart_item_stock > productStock){
+            const error = new Error('상품 재고가 부족합니다.');
+            error.code = 'INSUFFICIENT_STOCK';
+            throw error;
+        }
+
+        const updateResult = await connection.execute(
+            updateSql.trim().replace(/;\s*$/, ''),
+            {
+                cart_item_stock: cart_item_stock,
+                cart_item_number: cart_item_number,
+                user_number: user_number
+            },
+            {autoCommit: false}
+        );
+        
+        if(updateResult.rowsAffected === 0){
+            const error = new Error('존재하지 않는 장바구니 항목입니다.');
+            error.code = 'CART_ITEM_NOT_FOUND';
+            throw error;   
+        }
+
+        await connection.commit();
+
+        console.log("장바구니 수량 수정 완료");
+
+        return{
+            rowsAffected: updateResult.rowsAffected
+        }
+
+    }catch(error){
+        console.log('오류 발생:', error);
+        
+        if(connection){
+            await connection.rollback();
+            console.log('롤백 완료');
+        }
+
+        throw error;
+
+    }finally{
+        if(connection){
+            await connection.close();
+            console.log('DB 연결 종료');
+        }
+    }
+}
+
+module.exports = { addCartItem, getCartItems, updateCartItem };

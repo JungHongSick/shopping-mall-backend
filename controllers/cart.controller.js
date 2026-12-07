@@ -1,4 +1,4 @@
-const { addCartItem, getCartItems } = require('../repositories/cart.repository');
+const { addCartItem, getCartItems, updateCartItem } = require('../repositories/cart.repository');
 
 async function cartAdd(req, res){
     try{
@@ -114,4 +114,83 @@ async function cartList(req, res){
     }
 }
 
-module.exports = { cartAdd, cartList };
+async function cartUpdate(req, res){
+    try{
+    const user_number = req.session?.user?.user_number;
+    const cart_item_number = Number(req.params.id);
+
+        if(!Number.isSafeInteger(user_number) ||
+            user_number < 1
+        ){
+            return res.status(401).json({
+                message: '로그인이 필요합니다.'
+            })
+        }
+
+        if(!req.body ||
+            typeof req.body !== 'object' ||
+            Array.isArray(req.body)
+        ){
+            return res.status(400).json({
+                message: '유효하지 않은 데이터 요청입니다.'
+            })
+        }
+
+        const cart_item_stock = req.body.cart_item_stock;
+
+        if(!Number.isSafeInteger(cart_item_number) ||
+            cart_item_number < 1
+        ){
+            return res.status(400).json({
+                message: '잘못된 장바구니번호 입니다.'
+            })
+        }
+        
+        if(!Number.isSafeInteger(cart_item_stock) ||
+            cart_item_stock < 1 ||
+            cart_item_stock > 99999 
+        ){
+            return res.status(400).json({
+                message: '잘못된 수량요청 입니다.'
+            })
+        }
+
+        const result = await updateCartItem(
+            user_number, 
+            cart_item_number,
+            cart_item_stock
+        )
+        
+        return res.status(200).json({
+            message: '장바구니 수량 수정 성공',
+            rowsAffected: result.rowsAffected
+        });
+
+    }catch(error){
+        console.log('오류 발생:', error);
+
+        if(error.code === 'CART_ITEM_NOT_FOUND'){
+            return res.status(404).json({
+                message: error.message
+            });
+        }
+        
+        if(error.code === 'PRODUCT_NOT_FOUND'){
+            return res.status(404).json({
+                message: error.message
+            });
+        }
+
+        if(error.code === 'INSUFFICIENT_STOCK'){
+            return res.status(409).json({
+                message: error.message
+            });
+        }
+        
+        return res.status(500).json({
+            message: '장바구니 수정에 실패했습니다.'
+        })
+    }
+}
+
+module.exports = { cartAdd, cartList, cartUpdate };
